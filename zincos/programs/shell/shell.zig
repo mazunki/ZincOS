@@ -1,6 +1,7 @@
 // a tiny line-based shell over the console
 const std = @import("std");
-const console = @import("console");
+const os = @import("zincos");
+const console = os.io;
 
 const prompt = "> ";
 
