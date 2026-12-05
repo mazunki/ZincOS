@@ -3,6 +3,8 @@ const std = @import("std");
 const arch = @import("arch");
 const console = @import("console");
 const platform = @import("platform");
+const multiboot = @import("multiboot");
+
 const debug = @import("debug");
 const shell = @import("shell.zig");
 
@@ -14,12 +16,26 @@ comptime {
 
 pub const panic = std.debug.FullPanic(debug.oh_no);
 
-pub fn kmain() callconv(.c) noreturn {
+pub fn kmain(magic: u32, info: *const multiboot.Info) callconv(.c) noreturn {
+    if (magic != multiboot.bootloader_magic) {
+        console.warn("not started by a multiboot loader", .{});
+    }
+    _ = info;
+
+    init();
+    console.println("hello {s} kernel!", .{"zig"});
+
+    const ret = main();
+    platform.shutdown(ret);
+
+    console.warn("oh no! you shouldn't be seeing this");
+}
+
+fn init() void {
     arch.init();
     console.init();
+}
 
-    console.print("hello {s} kernel!\n", .{"zig"});
-
-    platform.shutdown(shell.run_until_exit());
-    console.print("oh no! you shouldn't be seeing this");
+fn main() ?u8 {
+    return shell.run_until_exit();
 }

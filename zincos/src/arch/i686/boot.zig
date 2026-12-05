@@ -11,10 +11,14 @@ export const mb_header linksection(".multiboot") = multiboot.Header.init(.{
 var stack_bytes: [16 * 1024]u8 align(16) linksection(".bss") = undefined;
 
 pub fn start() callconv(.naked) noreturn {
-    // set up the stack
     asm volatile (
+        // set up the stack
         \\ movl %[stack_top], %%esp
         \\ movl %%esp, %%ebp
+
+        // pass args (ebx=info, eax=magic)
+        \\ pushl %%ebx
+        \\ pushl %%eax
         \\ call %[kmain:P]
         :
         : [stack_top] "i" (stack_bytes[stack_bytes.len..].ptr),

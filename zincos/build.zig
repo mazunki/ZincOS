@@ -64,6 +64,7 @@ pub fn build(b: *std.Build) void {
                 .{ .name = "console", .module = layers.console },
                 .{ .name = "platform", .module = layers.platform },
                 .{ .name = "debug", .module = layers.debug },
+                .{ .name = "multiboot", .module = layers.multiboot },
             },
         }),
         .use_lld = true,
