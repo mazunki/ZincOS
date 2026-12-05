@@ -1,4 +1,4 @@
-const vga = @import("console/vga.zig");
+const Vga = @import("console/vga.zig");
 const debugcon = @import("console/debugcon.zig");
 const serial = @import("console/serial.zig");
 
@@ -8,14 +8,16 @@ var enabled: struct {
     serial: bool = false,
 } = .{};
 
+var vga: Vga = undefined;
+
 pub fn init() void {
     enabled.debugcon = debugcon.is_detected();
     enabled.serial = serial.init();
-    if (enabled.vga) vga.init();
+    if (enabled.vga) vga = .init();
 }
 
 pub fn write(bytes: []const u8) void {
-    if (enabled.vga) vga.printString(bytes);
+    if (enabled.vga) vga.write(bytes);
     if (enabled.debugcon) debugcon.write(bytes);
     if (enabled.serial) serial.write(bytes);
 }

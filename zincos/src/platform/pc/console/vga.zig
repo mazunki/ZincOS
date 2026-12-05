@@ -1,106 +1,118 @@
-// https://wiki.osdev.org/Zig_Bare_Bones#src/console.zig
+// vga text screen
+// 80x25 cells of a character and its colors
+// video memory at 0xb8000, cursor via the crt controller
+//
+// https://wiki.osdev.org/Text_UI and https://wiki.osdev.org/Text_Mode_Cursor
+const port = @import("../port.zig");
 
-const VGA_WIDTH = 80;
-const VGA_HEIGHT = 25;
-const VGA_SIZE = VGA_WIDTH * VGA_HEIGHT;
+const Vga = @This();
 
-var g_row: usize = 0;
-var g_column: usize = 0;
-var g_color: Color = .init(.light_gray, .black);
-var g_buffer = @as([*]volatile u16, @ptrFromInt(0xB8000));
+pub const width = 80;
+pub const height = 25;
 
-pub const ColorType = enum(u4) {
-    black = 0,
-    blue = 1,
-    green = 2,
-    cyan = 3,
-    red = 4,
-    magenta = 5,
-    brown = 6,
-    light_gray = 7,
-    dark_gray = 8,
-    light_blue = 9,
-    light_green = 10,
-    light_cyan = 11,
-    light_red = 12,
-    light_magenta = 13,
-    light_brown = 14,
-    white = 15,
+pub const Color = enum(u4) {
+    black,     blue,          green,       cyan,
+    red,       magenta,       brown,       light_gray,
+    dark_gray, light_blue,    light_green, light_cyan,
+    light_red, light_magenta, yellow,      white,
 };
 
-const Color = packed struct(u8) {
-    fg: ColorType,
-    bg: ColorType,
+// vga calls the color byte of a cell its attribute
+pub const Attribute = packed struct(u8) {
+    fg: Color = .light_gray,
+    bg: Color = .black,
+};
 
-    pub fn init(fg: ColorType, bg: ColorType) Color {
-        return .{ .fg = fg, .bg = bg };
-    }
+const Cell = packed struct(u16) {
+    char: u8,
+    attribute: Attribute,
+};
 
-    /// Combine vga color and char. The upper byte will be color and lower byte will be character
-    pub fn getVgaChar(self: Color, char: u8) u16 {
-        return @as(u16, @as(u8, @bitCast(self))) << 8 | char;
+const screen: *volatile [height][width]Cell = @ptrFromInt(0xb8000);
+
+// crt controller: the part of the card that draws the screen, cursor included
+// pick a register on the index port, then write it on the data port
+const crtc = struct {
+    const index_port = 0x3d4;
+    const data_port = 0x3d5;
+
+    const Register = enum(u8) {
+        cursor_high = 0x0e,
+        cursor_low = 0x0f,
+    };
+
+    fn set(register: Register, value: u8) void {
+        port.out8(index_port, @intFromEnum(register));
+        port.out8(data_port, value);
     }
 };
 
-/// Initialize VGA
-pub fn init() void {
-    clear();
-}
+pub const Pos = struct {
+    x: usize = 0,
+    y: usize = 0,
 
-/// Set Color for VGA
-pub fn setColor(fg: Color, bg: Color) void {
-    g_color = Color.init(fg, bg);
-}
-
-/// Clear the screen
-pub fn clear() void {
-    @memset(g_buffer[0..VGA_SIZE], Color.getVgaChar(g_color, ' '));
-}
-
-/// Print character with color at specific position
-pub fn printCharAt(char: u8, color: Color, x: usize, y: usize) void {
-    const index = y * VGA_WIDTH + x;
-    g_buffer[index] = color.getVgaChar(char);
-}
-
-/// INFO: Scrolling is left as an exercise for the reader
-fn checkAndScroll() void {
-    if (g_row == VGA_HEIGHT) {
-        g_row = 0;
+    pub fn move(pos: Pos) void {
+        const index: u16 = @intCast(pos.y * width + pos.x);
+        crtc.set(.cursor_low, @truncate(index));
+        crtc.set(.cursor_high, @truncate(index >> 8));
     }
+};
+
+cursor: Pos = .{},
+attribute: Attribute = .{},
+
+pub fn init() Vga {
+    var vga: Vga = .{};
+    vga.clear();
+    return vga;
 }
 
-/// Print character to the VGA
-pub fn printChar(char: u8) void {
-    switch (char) {
-        '\n' => {  // newline
-            g_column = 0;
-            g_row += 1;
-            checkAndScroll();
-        },
-        '\x08' => { // backspace
-            if (g_column > 0) {
-                g_column -= 1;
-            } else {
-                g_row -= 1;
-                g_column = VGA_WIDTH - 1;
-            }
+pub fn clear(vga: *Vga) void {
+    for (screen) |*line| clearRow(line, vga.attribute);
+    vga.cursor = .{};
+    vga.cursor.move();
+}
+
+pub fn write(vga: *Vga, bytes: []const u8) void {
+    for (bytes) |byte| vga.put(byte);
+    vga.cursor.move();
+}
+
+pub fn write_byte(vga: *Vga, byte: u8) void {
+    vga.write(&.{byte});
+}
+
+fn put(vga: *Vga, byte: u8) void {
+    switch (byte) {
+        '\n' => vga.newline(),
+        '\x08' => if (vga.cursor.x > 0) { // backspace
+            vga.cursor.x -= 1;
+        } else if (vga.cursor.y > 0) {
+            vga.cursor = .{ .x = width - 1, .y = vga.cursor.y - 1 };
         },
         else => {
-            printCharAt(char, g_color, g_column, g_row);
-            g_column += 1;
-            if (g_column == VGA_WIDTH) {
-                g_column = 0;
-                g_row += 1;
-                checkAndScroll();
-            }
+            screen[vga.cursor.y][vga.cursor.x] = .{ .char = byte, .attribute = vga.attribute };
+            vga.cursor.x += 1;
+            if (vga.cursor.x == width) vga.newline();
         },
     }
 }
 
-/// Print string to VGA
-pub fn printString(str: []const u8) void {
-    for (str) |char| {
-        printChar(char);
+fn newline(vga: *Vga) void {
+    vga.cursor.x = 0;
+    if (vga.cursor.y < height - 1) {
+        vga.cursor.y += 1;
+        return;
     }
+
+    for (1..height) |row| screen[row - 1] = screen[row];
+    clearRow(&screen[height - 1], vga.attribute);
+}
+
+fn clearRow(line: *volatile [width]Cell, attribute: Attribute) void {
+    for (line) |*cell|
+        cell.* = .{
+            .char = ' ',
+            .attribute = attribute
+        };
 }
