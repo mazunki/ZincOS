@@ -18,7 +18,7 @@ fn qemu_shutdown(return_code: ?u8) void {
     const code: u32 = @intCast(return_code orelse 0);
     asm volatile ("outl %[code], %[port]"
         :
-        : [code] "{eax}" (code),
+        : [code] "{eax}" (code+1),
           [port] "{dx}" (@as(u16, 0xf4)),
     );
 

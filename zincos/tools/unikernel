@@ -1,0 +1,8 @@
+#!/usr/bin/env -S execlineb -s1
+# usage: unikernel <program dir> [zig build args...]
+# builds zig-out/bin/zincos-<program>, from wherever it's called
+
+backtick -E program { realpath -- $1 }
+backtick -E here { dirname -- $0 }
+cd ${here}/..
+zig build unikernel -Dprogram=${program} $@

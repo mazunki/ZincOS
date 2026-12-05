@@ -1,5 +1,6 @@
 #!/usr/bin/env -S execlineb -s1
 # usage: qemu kernel.elf [extra qemu args...]
+# terminal only: serial in and out, no window (see qemu-vga for the screen)
 
 foreground {
   qemu-system-x86_64
@@ -10,20 +11,28 @@ foreground {
     -no-reboot
     -device isa-debug-exit,iobase=0xf4,iosize=4
     -kernel $1
+    -display none
+    -echr 0x1d   # escape key becomes ^]
     $@
 }
 importas -u status ?
 
-# isa-debug-exit: the kernel's code comes out as (code << 1) | 1
+# isa-debug-exit: the kernel's code comes out as ((code + 1) << 1) | 1, so 3 and up
 case -s $status {
-  "*[13579]" {
-    backtick -E -D 0 code { expr $status / 2 }
+  # qemu, kernel mustn't produce a 1
+  "1" {
     fdmove -c 1 2
-    foreground { echo "kernel exited with ${code}" }
+    foreground { echo "+> qemu failed" }
+    exit 1
+  }
+  "*[13579]" {
+    backtick -E -D 0 code { expr $status / 2 - 1 }
+    fdmove -c 1 2
+    foreground { echo "+> kernel exited with ${code}" }
     exit $code
   }
 }
 
 fdmove -c 1 2
-foreground { echo "qemu exited with ${status}" }
+foreground { echo "+> qemu exited with ${status}" }
 exit $status

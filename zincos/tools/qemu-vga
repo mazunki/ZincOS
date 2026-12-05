@@ -1,0 +1,6 @@
+#!/usr/bin/env -S execlineb -s1
+# usage: qemu-vga kernel.elf [extra qemu args...]
+# like qemu but with a display
+
+backtick -E here { dirname -- $0 }
+${here}/qemu $1 -display gtk $@
