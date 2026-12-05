@@ -20,6 +20,6 @@ pub fn kmain() callconv(.c) noreturn {
 
     console.print("hello {s} kernel!\n", .{"zig"});
 
-    platform.shutdown(shell.run());
+    platform.shutdown(shell.run_until_exit());
     console.print("oh no! you shouldn't be seeing this");
 }

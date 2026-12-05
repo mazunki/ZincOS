@@ -4,13 +4,13 @@ const console = @import("console");
 
 const prompt = "> ";
 
-// runs until the user types exit (or q); returns the exit code
-pub fn run() u8 {
+pub fn run_until_exit() u8 {
     var line: [128]u8 = undefined;
     while (true) {
         console.write(prompt);
         const input = readLine(&line);
-        if (execute(std.mem.trim(u8, input, " "))) |code| return code;
+        if (execute(std.mem.trim(u8, input, " "))) |code|
+            return code;
     }
 }
 
@@ -30,6 +30,8 @@ const Command = enum {
     }
 };
 
+const Words = std.mem.TokenIterator(u8, .scalar);
+
 // an exit code means the shell should stop
 fn execute(input: []const u8) ?u8 {
     var words = std.mem.tokenizeScalar(u8, input, ' ');
@@ -40,18 +42,29 @@ fn execute(input: []const u8) ?u8 {
         return null;
     };
 
-    switch (command) {
-        .help => for (std.enums.values(Command)) |c| console.print("{s}\n", .{c.usage()}),
-        .echo => console.print("{s}\n", .{words.rest()}),
-        .exit, .q => {
-            const arg = words.next() orelse return 0;
-            return std.fmt.parseInt(u8, arg, 10) catch {
-                console.print("exit: not a code from 0 to 255: {s}\n", .{arg});
-                return null;
-            };
-        },
-    }
+    return switch (command) {
+        .q => execute_exit(&words),
+        // every other command runs the function named execute_<command>
+        inline else => |c| @field(@This(), "execute_" ++ @tagName(c))(&words),
+    };
+}
+
+fn execute_help(_: *Words) ?u8 {
+    for (std.enums.values(Command)) |c| console.print("{s}\n", .{c.usage()});
     return null;
+}
+
+fn execute_echo(words: *Words) ?u8 {
+    console.print("{s}\n", .{words.rest()});
+    return null;
+}
+
+fn execute_exit(words: *Words) ?u8 {
+    const arg = words.next() orelse return 0;
+    return std.fmt.parseInt(u8, arg, 10) catch {
+        console.print("exit: not a code from 0 to 255: {s}\n", .{arg});
+        return null;
+    };
 }
 
 // echoes what's typed and handles backspace
