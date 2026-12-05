@@ -59,7 +59,6 @@ pub fn build(b: *std.Build) void {
             .root_source_file = b.path("src/main.zig"),
             .target = arch.target(b),
             .optimize = optimize,
-            .code_model = .kernel,
             .imports = &.{
                 .{ .name = "arch", .module = layers.arch },
                 .{ .name = "console", .module = layers.console },
