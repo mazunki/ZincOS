@@ -1,5 +1,9 @@
+# zig
 .zig-cache/
 zig-out/
+
+# artifacts
+debugcon.log
 
 # editor crap
 zls.json
