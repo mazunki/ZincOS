@@ -21,13 +21,38 @@ const Arch = enum {
     }
 };
 
+const Layers = struct {
+    multiboot: *std.Build.Module,
+    platform: *std.Build.Module,
+    console: *std.Build.Module,
+    arch: *std.Build.Module,
+    debug: *std.Build.Module,
+
+    fn create(b: *std.Build) Layers {
+        const layers: Layers = .{
+            .multiboot = b.createModule(.{ .root_source_file = b.path("src/multiboot.zig") }),
+            .platform = b.createModule(.{ .root_source_file = b.path("src/platform.zig") }),
+            .console = b.createModule(.{ .root_source_file = b.path("src/console.zig") }),
+            .arch = b.createModule(.{ .root_source_file = b.path("src/arch.zig") }),
+            .debug = b.createModule(.{ .root_source_file = b.path("src/debug.zig") }),
+        };
+
+        // added after creation, since arch and debug import each other
+        layers.console.addImport("platform", layers.platform);
+        layers.arch.addImport("multiboot", layers.multiboot);
+        layers.arch.addImport("debug", layers.debug);
+        layers.debug.addImport("console", layers.console);
+        layers.debug.addImport("arch", layers.arch);
+
+        return layers;
+    }
+};
+
 pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{});
     const arch = b.option(Arch, "arch", "architecture to build for") orelse .i686;
 
-    const multiboot = b.createModule(.{
-        .root_source_file = b.path("src/multiboot.zig"),
-    });
+    const layers = Layers.create(b);
 
     const kernel = b.addExecutable(.{
         .name = "zincos",
@@ -37,7 +62,9 @@ pub fn build(b: *std.Build) void {
             .optimize = optimize,
             .code_model = .kernel,
             .imports = &.{
-                .{ .name = "multiboot", .module = multiboot },
+                .{ .name = "arch", .module = layers.arch },
+                .{ .name = "console", .module = layers.console },
+                .{ .name = "debug", .module = layers.debug },
             },
         }),
         .use_lld = true,

@@ -1,7 +1,7 @@
 // all kernel output goes through here, and is sent to all the sinks.
 // the sinks belong to the platform, see platform/*/console.zig
 const std = @import("std");
-const platform = @import("platform.zig");
+const platform = @import("platform");
 
 pub fn init() void {
     platform.console.init();
