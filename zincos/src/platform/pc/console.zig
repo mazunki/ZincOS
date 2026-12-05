@@ -5,7 +5,7 @@ const serial = @import("console/serial.zig");
 var enabled: struct {
     vga: bool = true,
     debugcon: bool = false,
-    serial: bool = false,
+    serial: bool = true,  // we want some basic output to see errors before kernel initialization
 } = .{};
 
 var vga: Vga = undefined;
