@@ -41,7 +41,7 @@ fn execute(input: []const u8) ?u8 {
     const word = words.next() orelse return null;
 
     const command = std.meta.stringToEnum(Command, word) orelse {
-        console.print("unknown command: {s}\n", .{word});
+        console.eprintln("unknown command: {s}", .{word});
         return null;
     };
 
@@ -53,26 +53,26 @@ fn execute(input: []const u8) ?u8 {
 }
 
 fn execute_help(_: *Words) ?u8 {
-    for (std.enums.values(Command)) |c| console.print("{s}\n", .{c.usage()});
+    for (std.enums.values(Command)) |c| console.println("{s}", .{c.usage()});
     return null;
 }
 
 fn execute_echo(words: *Words) ?u8 {
-    console.print("{s}\n", .{words.rest()});
+    console.println("{s}", .{words.rest()});
     return null;
 }
 
 fn execute_exit(words: *Words) ?u8 {
     const arg = words.next() orelse return 0;
     return std.fmt.parseInt(u8, arg, 10) catch {
-        console.print("exit: not a code from 0 to 255: {s}\n", .{arg});
+        console.eprintln("exit: not a code from 0 to 255: {s}", .{arg});
         return null;
     };
 }
 
 fn execute_panic(msg: *Words) ?u8 {  // noreturn
-    console.print("we about to do some crime hehe\n", .{});
-    console.print("message was: \"{s}\"\n", .{msg.buffer});
+    console.println("we about to do some crime hehe", .{});
+    console.println("message was: \"{s}\"", .{msg.buffer});
     var v: u8 = 255;
     v += 1;
     console.print("PANIC FAILED: you should not see this!", .{});

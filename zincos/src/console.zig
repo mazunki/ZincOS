@@ -34,6 +34,13 @@ var writer: std.Io.Writer = .{
     .buffer = &.{},
 };
 
+// error output
+// reuses sinks of standard output, must be unbuffered (or maybe go elsewhere)
+var err_writer: std.Io.Writer = .{
+    .vtable = &.{ .drain = drain },
+    .buffer = &.{},
+};
+
 fn drain(w: *std.Io.Writer, data: []const []const u8, splat: usize) std.Io.Writer.Error!usize {
     write(w.buffered());
     w.end = 0;
@@ -50,4 +57,20 @@ fn drain(w: *std.Io.Writer, data: []const []const u8, splat: usize) std.Io.Write
 
 pub fn print(comptime fmt: []const u8, args: anytype) void {
     writer.print(fmt, args) catch {};
+}
+
+pub fn println(comptime fmt: []const u8, args: anytype) void {
+    writer.print(fmt ++ "\n", args) catch {};
+}
+
+pub fn eprint(comptime fmt: []const u8, args: anytype) void {
+    err_writer.print(fmt, args) catch {};
+}
+
+pub fn eprintln(comptime fmt: []const u8, args: anytype) void {
+    err_writer.print("[error] " ++ fmt ++ "\n", args) catch {};
+}
+
+pub fn warn(comptime fmt: []const u8, args: anytype) void {
+    err_writer.print("[warning] " ++ fmt ++ "\n", args) catch {};
 }

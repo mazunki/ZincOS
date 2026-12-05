@@ -21,9 +21,9 @@ pub fn oh_no(msg: []const u8, first_trace_addr: ?usize) noreturn {
     }
 
     if (first_trace_addr) |addr| {
-        console.print("OH NO! error at addr=0x{x}: {s}\n", .{addr, msg});
+        console.eprintln("OH NO! error at addr=0x{x}: {s}", .{addr, msg});
     } else {
-        console.print("OH NO! {s}\n", .{msg});
+        console.eprintln("OH NO! {s}", .{msg});
     }
 
     platform.shutdown(1);
