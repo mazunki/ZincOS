@@ -1,16 +1,14 @@
 // all kernel output goes through here, and is sent to all the sinks.
 // the sinks belong to the platform, see platform/*/console.zig
 const std = @import("std");
-const vga = @import("console/vga.zig");
-const debugcon = @import("console/debugcon.zig");
+const platform = @import("platform.zig");
 
 pub fn init() void {
-    vga.init();
+    platform.console.init();
 }
 
 pub fn write(bytes: []const u8) void {
-    vga.printString(bytes);
-    debugcon.write(bytes);
+    platform.console.write(bytes);
 }
 
 // unbuffered (for now, anywyay)
