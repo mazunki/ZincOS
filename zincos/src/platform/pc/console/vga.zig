@@ -73,10 +73,18 @@ fn checkAndScroll() void {
 /// Print character to the VGA
 pub fn printChar(char: u8) void {
     switch (char) {
-        '\n' => {
+        '\n' => {  // newline
             g_column = 0;
             g_row += 1;
             checkAndScroll();
+        },
+        '\x08' => { // backspace
+            if (g_column > 0) {
+                g_column -= 1;
+            } else {
+                g_row -= 1;
+                g_column = VGA_WIDTH - 1;
+            }
         },
         else => {
             printCharAt(char, g_color, g_column, g_row);

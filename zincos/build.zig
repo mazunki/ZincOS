@@ -37,10 +37,9 @@ const Layers = struct {
             .debug = b.createModule(.{ .root_source_file = b.path("src/debug.zig") }),
         };
 
-        // added after creation, since arch and debug import each other
         layers.console.addImport("platform", layers.platform);
+        layers.platform.addImport("arch", layers.arch);
         layers.arch.addImport("multiboot", layers.multiboot);
-        layers.arch.addImport("debug", layers.debug);
         layers.debug.addImport("console", layers.console);
         layers.debug.addImport("arch", layers.arch);
 
@@ -64,6 +63,7 @@ pub fn build(b: *std.Build) void {
             .imports = &.{
                 .{ .name = "arch", .module = layers.arch },
                 .{ .name = "console", .module = layers.console },
+                .{ .name = "platform", .module = layers.platform },
                 .{ .name = "debug", .module = layers.debug },
             },
         }),

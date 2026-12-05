@@ -5,16 +5,25 @@ foreground {
   qemu-system-x86_64
     -M pc
     -m 128M
-    -debugcon stdio
+    -serial mon:stdio
+    -debugcon file:debugcon.log
     -no-reboot
+    -device isa-debug-exit,iobase=0xf4,iosize=4
     -kernel $1
     $@
 }
 importas -u status ?
+
+# isa-debug-exit: the kernel's code comes out as (code << 1) | 1
 case -s $status {
-  33 { exit 0 }
-  35 { exit 1 }
+  "*[13579]" {
+    backtick -E -D 0 code { expr $status / 2 }
+    fdmove -c 1 2
+    foreground { echo "kernel exited with ${code}" }
+    exit $code
+  }
 }
+
 fdmove -c 1 2
 foreground { echo "qemu exited with ${status}" }
 exit $status

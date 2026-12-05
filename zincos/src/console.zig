@@ -11,6 +11,22 @@ pub fn write(bytes: []const u8) void {
     platform.console.write(bytes);
 }
 
+pub fn write_byte(byte: u8) void {
+    write(&.{byte});
+}
+
+// fills buf with what has arrived so far, without waiting; returns the filled part
+pub fn read(buf: []u8) []u8 {
+    return platform.console.read(buf);
+}
+
+// a received byte, or null if nothing has arrived
+pub fn read_byte() ?u8 {
+    var buf: [1]u8 = undefined;
+    const got = read(&buf);
+    return if (got.len == 1) got[0] else null;
+}
+
 // unbuffered (for now, anywyay)
 // maybe consider buffering if/when we split error output from stdout
 var writer: std.Io.Writer = .{

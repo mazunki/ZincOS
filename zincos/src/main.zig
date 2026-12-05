@@ -2,7 +2,9 @@ const std = @import("std");
 
 const arch = @import("arch");
 const console = @import("console");
+const platform = @import("platform");
 const debug = @import("debug");
+const shell = @import("shell.zig");
 
 // the loader jumps to the target's entry point; nothing calls it from zig,
 // so we export it here under the name the linker script expects
@@ -17,6 +19,7 @@ pub fn kmain() callconv(.c) noreturn {
     console.init();
 
     console.print("hello {s} kernel!\n", .{"zig"});
-    arch.shutdown(0);
+
+    platform.shutdown(shell.run());
     console.print("oh no! you shouldn't be seeing this");
 }

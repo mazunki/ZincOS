@@ -10,10 +10,7 @@ pub const Arch = struct {
     init: fn () void,
 
     // immediately kill the machine
-    halt: fn () void,
-
-    // shut down the machine cleanly
-    shutdown: fn (?usize) void,
+    halt: fn () noreturn,
 };
 
 const impl: Arch = switch (builtin.cpu.arch) {
@@ -24,4 +21,3 @@ const impl: Arch = switch (builtin.cpu.arch) {
 pub const start = impl.start;
 pub const init = impl.init;
 pub const halt = impl.halt;
-pub const shutdown = impl.shutdown;
