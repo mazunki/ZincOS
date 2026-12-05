@@ -10,6 +10,7 @@ pub const platform: Platform = .{
         .read = console.read,
     },
     .shutdown = shutdown,
+    .abort = abort,
 };
 
 fn qemu_shutdown(return_code: ?u8) void {
@@ -36,5 +37,10 @@ fn shutdown(return_code: ?u8) noreturn {
     // try shit until something works
     qemu_shutdown(return_code);
     acpi_shutdown();
+    arch.halt();
+}
+
+fn abort() noreturn {
+    qemu_shutdown(3);
     arch.halt();
 }

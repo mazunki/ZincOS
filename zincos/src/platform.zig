@@ -6,6 +6,9 @@ pub const Platform = struct {
 
     // shut down the machine cleanly
     shutdown: fn (?u8) noreturn,
+
+    // kill the machine now
+    abort: fn () noreturn,
 };
 
 pub const Console = struct {
@@ -22,3 +25,4 @@ const impl: Platform = switch (builtin.cpu.arch) {
 
 pub const console = impl.console;
 pub const shutdown = impl.shutdown;
+pub const abort = impl.abort;

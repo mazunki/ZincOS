@@ -30,8 +30,6 @@ const Cell = packed struct(u16) {
 
 const screen: *volatile [height][width]Cell = @ptrFromInt(0xb8000);
 
-// crt controller: the part of the card that draws the screen, cursor included
-// pick a register on the index port, then write it on the data port
 const crtc = struct {
     const index_port = 0x3d4;
     const data_port = 0x3d5;

@@ -19,12 +19,14 @@ const Command = enum {
     echo,
     exit,
     q,
+    panic,
 
     fn usage(command: Command) []const u8 {
         return switch (command) {
             .help => "help: list the commands",
             .echo => "echo <words>: print the words",
             .exit => "exit [code]: stop the kernel, with code 0 by default",
+            .panic => "panic the kernel",
             .q => "q [code]: same as exit",
         };
     }
@@ -66,6 +68,16 @@ fn execute_exit(words: *Words) ?u8 {
         return null;
     };
 }
+
+fn execute_panic(msg: *Words) ?u8 {  // noreturn
+    console.print("we about to do some crime hehe\n", .{});
+    console.print("message was: \"{s}\"\n", .{msg.buffer});
+    var v: u8 = 255;
+    v += 1;
+    console.print("PANIC FAILED: you should not see this!", .{});
+    return null;
+}
+
 
 // echoes what's typed and handles backspace
 // returns once enter is pressed

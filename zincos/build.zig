@@ -41,7 +41,7 @@ const Layers = struct {
         layers.platform.addImport("arch", layers.arch);
         layers.arch.addImport("multiboot", layers.multiboot);
         layers.debug.addImport("console", layers.console);
-        layers.debug.addImport("arch", layers.arch);
+        layers.debug.addImport("platform", layers.platform);
 
         return layers;
     }
