@@ -1,27 +1,10 @@
-// the shell's commands
+// runs a line as a command; the commands themselves are in commands.zig
 const std = @import("std");
 const os = @import("zincos");
 const console = os.io;
 
-const Command = enum {
-    help,
-    echo,
-    exit,
-    q,
-    panic,
-
-    fn usage(command: Command) []const u8 {
-        return switch (command) {
-            .help => "help: list the commands",
-            .echo => "echo <words>: print the words",
-            .exit => "exit [code]: stop the kernel, with code 0 by default",
-            .panic => "panic the kernel",
-            .q => "q [code]: same as exit",
-        };
-    }
-};
-
-const Words = std.mem.TokenIterator(u8, .scalar);
+const commands = @import("commands.zig");
+const Command = std.meta.DeclEnum(commands);
 
 // an exit code means the shell should stop
 pub fn execute(input: []const u8) ?u8 {
@@ -33,36 +16,8 @@ pub fn execute(input: []const u8) ?u8 {
         return null;
     };
 
+    const argv = std.mem.trim(u8, words.rest(), " ");
     return switch (command) {
-        .q => execute_exit(&words),
-        // every other command runs the function named execute_<command>
-        inline else => |c| @field(@This(), "execute_" ++ @tagName(c))(&words),
+        inline else => |c| @field(commands, @tagName(c))(argv),
     };
-}
-
-fn execute_help(_: *Words) ?u8 {
-    for (std.enums.values(Command)) |c| console.println("{s}", .{c.usage()});
-    return null;
-}
-
-fn execute_echo(words: *Words) ?u8 {
-    console.println("{s}", .{words.rest()});
-    return null;
-}
-
-fn execute_exit(words: *Words) ?u8 {
-    const arg = words.next() orelse return 0;
-    return std.fmt.parseInt(u8, arg, 10) catch {
-        console.eprintln("exit: not a code from 0 to 255: {s}", .{arg});
-        return null;
-    };
-}
-
-fn execute_panic(msg: *Words) ?u8 {  // noreturn
-    console.println("we about to do some crime hehe", .{});
-    console.println("message was: \"{s}\"", .{msg.buffer});
-    var v: u8 = 255;
-    v += 1;
-    console.print("PANIC FAILED: you should not see this!", .{});
-    return null;
 }
