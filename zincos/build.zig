@@ -78,6 +78,7 @@ pub fn build(b: *std.Build) void {
                 .{ .name = "debug", .module = layers.debug },
                 .{ .name = "multiboot", .module = layers.multiboot },
                 .{ .name = "program", .module = program_module },
+                .{ .name = "zincos", .module = layers.zincos },
             },
         }),
         .use_lld = true,

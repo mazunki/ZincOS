@@ -7,6 +7,7 @@ const multiboot = @import("multiboot");
 const debug = @import("debug");
 
 const kernel = @import("kernel.zig");
+const zincos = @import("zincos");
 
 // the program to run, from programs/<name>/main.zig
 const program = @import("program");
@@ -21,9 +22,19 @@ pub const panic = std.debug.FullPanic(debug.oh_no);
 
 // boot.zig calls this once the stack is set up
 pub fn kmain(magic: u32, info: *const multiboot.Info) callconv(.c) noreturn {
-    kernel.init(magic, info);
+    const kernel_info = kernel.init(magic, info);
 
-    const ret = program.main();
+    const params = @typeInfo(@TypeOf(program.main)).@"fn".param_types;
+    const Argvs = []const []const u8;
+    const ret = switch (params.len) {
+        0 => program.main(),
+        1 => switch (params[0].?) {
+            zincos.KernelInfo => program.main(kernel_info),
+            Argvs => program.main(kernel_info.argv),
+            else => @compileError("main's parameter must be zincos.KernelInfo or `argv: []const []const u8`")
+        },
+        else => @compileError("main takes at most one parameter"),
+    };
 
     platform.shutdown(ret);
 }
