@@ -8,7 +8,8 @@ const readline = @import("readline.zig");
 
 const prompt = "> ";
 
-pub fn main() ?u8 {
+pub fn main(info: os.KernelInfo) ?u8 {
+    shell.kernel_info = info;
     var line: [128]u8 = undefined;
     while (true) {
         console.write(prompt);
