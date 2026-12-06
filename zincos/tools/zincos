@@ -1,0 +1,15 @@
+#!/usr/bin/env -S execlineb -s0
+# runs zincos.zig.
+# targets:
+#   qemu: boots the kernel normally
+#   debug: boots the kernel with gdb-compatibility
+#   gdb: attacahes to debugged kernel
+
+backtick -E here { dirname -- $0 }
+importas -D ${here}/../../.zig-cache cache ZIG_LOCAL_CACHE_DIR
+zig run
+  --cache-dir $cache
+  --dep qemu
+  -Mroot=${here}/zincos.zig
+  -Mqemu=${here}/../src/platform/pc/qemu.zig
+  -- $@

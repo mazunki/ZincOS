@@ -1,6 +1,7 @@
 // a pc (or rather, qemu. lol)
 const Platform = @import("../platform.zig").Platform;
 const console = @import("pc/console.zig");
+const qemu = @import("pc/qemu.zig");
 const arch = @import("arch");
 
 pub const platform: Platform = .{
@@ -14,12 +15,10 @@ pub const platform: Platform = .{
 };
 
 fn qemu_shutdown(return_code: ?u8) void {
-    // qemu isa-debug-exit
-    const code: u32 = @intCast(return_code orelse 0);
-    asm volatile ("outl %[code], %[port]"
+    asm volatile ("outl %[value], %[port]"
         :
-        : [code] "{eax}" (code+1),
-          [port] "{dx}" (@as(u16, 0xf4)),
+        : [value] "{eax}" (qemu.debug_exit.encode(return_code orelse 0)),
+          [port] "{dx}" (@as(u16, qemu.debug_exit.port)),
     );
 
 }
