@@ -1,7 +1,14 @@
 #!/usr/bin/env -S execlineb -s1
-# usage: qemu kernel.elf [extra qemu args...]
-# terminal only: serial in and out, no window (see qemu-vga for the screen)
+# usage: qemu kernel.elf [kernel args...]
+# the args become the kernel's command line, after its path
+# the command line is a single string, so each arg is quoted to keep its spaces
+# terminal only by default: serial in and out, no window (qemu-vga adds the screen)
 
+backtick -E kargs {
+  forx -E arg { $@ }
+  printf "\"%s\" " $arg
+}
+importas -D none display ZINCOS_DISPLAY
 foreground {
   qemu-system-x86_64
     -M pc
@@ -11,9 +18,9 @@ foreground {
     -no-reboot
     -device isa-debug-exit,iobase=0xf4,iosize=4
     -kernel $1
-    -display none
+    -append ${kargs}
+    -display ${display}
     -echr 0x1d   # escape key becomes ^]
-    $@
 }
 importas -u status ?
 
