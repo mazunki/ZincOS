@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const Arch = enum {
+pub const Arch = enum {
     i686,
 
     fn target(arch: Arch, b: *std.Build) std.Build.ResolvedTarget {
@@ -50,52 +50,58 @@ const Layers = struct {
     }
 };
 
-pub fn build(b: *std.Build) void {
-    const optimize = b.standardOptimizeOption(.{});
-    const arch = b.option(Arch, "arch", "architecture to build for") orelse .i686;
-    const program_option = b.option([]const u8, "program", "directory with the program's main.zig");
+pub const Unikernel = struct {
+    name: []const u8,
+    // the program's main.zig
+    root_source_file: std.Build.LazyPath,
+    optimize: std.builtin.OptimizeMode,
+    arch: Arch = .i686,
+};
 
-    const program_dir: std.Build.LazyPath = if (program_option) |dir| .{ .cwd_relative = dir } else b.path("programs/shell");
-    const program = std.fs.path.basename(program_dir.getDisplayName());
+// for a program's build.zig: the kernel, with the program linked in
+pub fn addUnikernel(b: *std.Build, options: Unikernel) *std.Build.Step.Compile {
+    return createUnikernel(b, b.dependencyFromBuildZig(@This(), .{}).builder, options);
+}
 
-    const layers = Layers.create(b);
+// b is the program's build, zincos the kernel's own (it is the same one in this file's build())
+fn createUnikernel(b: *std.Build, zincos: *std.Build, options: Unikernel) *std.Build.Step.Compile {
+    const layers = Layers.create(zincos);
 
-    const program_module = b.createModule(.{
-        .root_source_file = program_dir.path(b, "main.zig"),
+    const program = b.createModule(.{
+        .root_source_file = options.root_source_file,
         .imports = &.{.{ .name = "zincos", .module = layers.zincos }},
     });
 
     const kernel = b.addExecutable(.{
-        .name = b.fmt("zincos-{s}", .{program}),
+        .name = b.fmt("zincos-{s}", .{options.name}),
         .root_module = b.createModule(.{
-            .root_source_file = b.path("src/main.zig"),
-            .target = arch.target(b),
-            .optimize = optimize,
+            .root_source_file = zincos.path("src/main.zig"),
+            .target = options.arch.target(b),
+            .optimize = options.optimize,
             .imports = &.{
                 .{ .name = "arch", .module = layers.arch },
                 .{ .name = "console", .module = layers.console },
                 .{ .name = "platform", .module = layers.platform },
                 .{ .name = "debug", .module = layers.debug },
                 .{ .name = "multiboot", .module = layers.multiboot },
-                .{ .name = "program", .module = program_module },
+                .{ .name = "program", .module = program },
                 .{ .name = "zincos", .module = layers.zincos },
             },
         }),
         .use_lld = true,
     });
-    kernel.setLinkerScript(arch.linkerScript(b));
-    b.installArtifact(kernel);
+    kernel.setLinkerScript(options.arch.linkerScript(zincos));
+    return kernel;
+}
 
-    b.step("unikernel", "build the kernel with its program").dependOn(&b.addInstallArtifact(kernel, .{}).step);
+pub fn build(b: *std.Build) void {
+    const kernel = createUnikernel(b, b, .{
+        .name = "hello",
+        .root_source_file = b.path("../programs/hello/main.zig"),
+        .optimize = b.standardOptimizeOption(.{}),
+        .arch = b.option(Arch, "arch", "architecture to build for") orelse .i686,
+    });
 
     // zls runs this on save to report compile errors
     b.step("check", "check for compile errors").dependOn(&kernel.step);
-
-    const run = std.Build.Step.Run.create(b, "qemu");
-    run.addFileArg(b.path("tools/qemu"));
-    run.addArtifactArg(kernel);
-    run.addPassthruArgs();
-    run.stdio = .inherit;
-
-    b.step("run-qemu", "boot the kernel in qemu").dependOn(&run.step);
 }

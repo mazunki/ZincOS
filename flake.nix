@@ -25,6 +25,12 @@
           pkgs.lldb pkgs.gdb
           pkgs.llvm
         ];
+
+        shellHook = ''
+          root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+          export ZIG_LOCAL_CACHE_DIR="$root/.zig-cache"
+          export PATH="$root/zincos/tools:$PATH"
+        '';
       };
     });
   };

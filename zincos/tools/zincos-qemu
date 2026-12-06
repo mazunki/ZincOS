@@ -1,20 +1,21 @@
 #!/usr/bin/env -S execlineb -s1
-# usage: qemu kernel.elf [kernel args...]
-# the args become the kernel's command line, after its path
-# the command line is a single string, so each arg is quoted to keep its spaces
-# terminal only by default: serial in and out, no window (qemu-vga adds the screen)
+# usage: zincos-qemu kernel.elf [kernel args...]
+#   export ZINCOS_DISPLAY=gtk to get a VGA display
 
 backtick -E kargs {
   forx -E arg { $@ }
   printf "\"%s\" " $arg
 }
 importas -D none display ZINCOS_DISPLAY
+backtick -E bin { dirname -- $1 }
+importas -D ${bin}/../logs logs ZINCOS_LOGS
+if { mkdir -p -- $logs }
 foreground {
   qemu-system-x86_64
     -M pc
     -m 128M
     -serial mon:stdio
-    -debugcon file:debugcon.log
+    -debugcon file:${logs}/debugcon.log
     -no-reboot
     -device isa-debug-exit,iobase=0xf4,iosize=4
     -kernel $1

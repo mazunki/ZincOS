@@ -1,7 +1,0 @@
-#!/usr/bin/env -S execlineb -s1
-# usage: qemu-vga kernel.elf [kernel args...]
-# like qemu, plus a window with the vga screen
-
-backtick -E here { dirname -- $0 }
-export ZINCOS_DISPLAY gtk
-${here}/qemu $1 $@
